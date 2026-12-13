@@ -1829,7 +1829,9 @@ const superseded = (token) => token !== paintToken;
 async function renderObservations(append = false) {
   const token = append ? paintToken : ++paintToken;
   if (!append) state.offset = 0;
-  const [rows, onInat] = await Promise.all([fetchObservations(), append ? 0 : uploadedAlongside()]);
+  const first = !append && firstPage;
+  firstPage = null;
+  const [rows, onInat] = await Promise.all([first || fetchObservations(), append ? 0 : uploadedAlongside()]);
   if (superseded(token)) return;
   if (!append) {
     // replaced only now that the new list is here: no blank page while it loads
@@ -2948,13 +2950,22 @@ content.addEventListener("click", (event) => {
   start();
 });
 
+// The first page of the list is asked together with the species, the settings and the counts (one
+// round of network, not three); renderObservations takes it once.
+let firstPage = null;
+
 async function start() {
-  try {
-    await Promise.all([loadSpecies(), loadSharedSettings()]);
-    await refreshCounts();
-  } catch (error) {
-    setStatus(`Errore: ${errorReason(error)}`, true);
-    content.innerHTML = loadErrorHtml(error);
+  if (state.view === "observations") {
+    state.offset = 0;
+    firstPage = fetchObservations();
+    firstPage.catch(() => {}); // said by render(), when it takes it
+  }
+  const [species, settings, counts] = await Promise.allSettled([loadSpecies(), loadSharedSettings(), refreshCounts()]);
+  const failed = [species, settings, counts].find((result) => result.status === "rejected");
+  if (failed) setStatus(`Errore: ${errorReason(failed.reason)}`, true);
+  // without the species the list still opens, with the scientific names; nothing at all: the error page
+  if (species.status === "rejected" && !firstPage) {
+    content.innerHTML = loadErrorHtml(species.reason);
     return;
   }
   render();
