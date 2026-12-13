@@ -141,10 +141,24 @@ $("#status-line").addEventListener("click", () => setStatus("")); // tap to dism
 
 // ---------------------------------------------------------------- client
 
+const READ_TIMEOUT_MS = 8000;
+
+// Reads give up after READ_TIMEOUT_MS (no network, or a very slow one); writes do not: a slow insert
+// can still arrive, and asking again would leave a duplicate.
+function fetchWithTimeout(url, options = {}) {
+  const method = String(options.method || "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return fetch(url, options);
+  const timeout = AbortSignal.timeout(READ_TIMEOUT_MS);
+  return fetch(url, { ...options, signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout });
+}
+
 function createClient() {
   if (!config.supabaseUrl || !config.supabaseKey) return null;
+  // retry: false because supabase-js would retry by itself 3 times (up to ~40 s with the network hung);
+  // the person retries with "Riprova"
   return window.supabase.createClient(config.supabaseUrl, config.supabaseKey, {
-    db: { schema: config.schema || "birds" },
+    db: { schema: config.schema || "birds", retry: false },
+    global: { fetch: fetchWithTimeout },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
@@ -2935,6 +2949,7 @@ $("#filter-status").value = storageGet(LIST_STATUS_KEY);
 
 // the first load failed (no network, Supabase down): said in the page, with a way to try again
 function errorReason(error) {
+  if (/abort|timeout|timed out/i.test(`${error.name} ${error.message}`)) return "il servizio ci mette troppo a rispondere, riprova fra un minuto";
   return /failed to fetch|network|load failed/i.test(error.message) ? "nessuna connessione, o il servizio non risponde" : error.message;
 }
 

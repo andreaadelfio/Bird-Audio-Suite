@@ -132,6 +132,14 @@ class SiteStartTest(unittest.TestCase):
         out = self.run_scenario("list-fails")
         self.assertTrue(out["errorPage"])
 
+    def test_client_does_not_retry_and_reads_time_out(self):
+        out = self.run_scenario("ok")
+        self.assertIs(out["retry"], False)
+        self.assertEqual(out["schema"], "birds")
+        self.assertEqual(out["get"], "TimeoutError")
+        self.assertEqual(out["post"], "sent")
+        self.assertEqual(out["asked"], [8000])
+
 
 if __name__ == "__main__":
     unittest.main()
