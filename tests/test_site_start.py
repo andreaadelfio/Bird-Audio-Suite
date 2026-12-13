@@ -3,7 +3,7 @@
 app.js gira con un DOM finto che accetta tutto e un Supabase finto che risponde dopo 60 ms:
 le richieste dell'apertura devono partire insieme (una tappa di rete, non tre), una richiesta che
 fallisce non lascia la pagina bianca, e il collegamento al database non riprova da solo e si
-arrende dopo 8 s sulle sole letture.
+arrende dopo 20 s sulle sole letture.
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ import(path.join(work, "app.mjs")).then(async () => {
   const out = { starts, written: written.join("\n").length, painted: /observation/.test(written.join("\n")), errorPage: /Non riesco a caricare/.test(written.join("\n")), retry: created.db.retry, schema: created.db.schema };
   const keep = setInterval(() => {}, 50); // the timeout timer alone does not keep Node alive
   if (created.global) {
-    // the timeout: only reads give up, after 8000 ms
+    // the timeout: only reads give up, after 20000 ms
     const asked = [];
     const realTimeout = AbortSignal.timeout;
     AbortSignal.timeout = (ms) => { asked.push(ms); return realTimeout.call(AbortSignal, 5); };
@@ -138,7 +138,7 @@ class SiteStartTest(unittest.TestCase):
         self.assertEqual(out["schema"], "birds")
         self.assertEqual(out["get"], "TimeoutError")
         self.assertEqual(out["post"], "sent")
-        self.assertEqual(out["asked"], [8000])
+        self.assertEqual(out["asked"], [20000])
 
 
 if __name__ == "__main__":

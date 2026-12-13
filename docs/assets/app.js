@@ -141,7 +141,8 @@ $("#status-line").addEventListener("click", () => setStatus("")); // tap to dism
 
 // ---------------------------------------------------------------- client
 
-const READ_TIMEOUT_MS = 8000;
+// 20 s, not less: the 1000-row pages of the trash, the report and the CSV export are one long download
+const READ_TIMEOUT_MS = 20000;
 
 // Reads give up after READ_TIMEOUT_MS (no network, or a very slow one); writes do not: a slow insert
 // can still arrive, and asking again would leave a duplicate.
@@ -2970,7 +2971,8 @@ content.addEventListener("click", (event) => {
 let firstPage = null;
 
 async function start() {
-  if (state.view === "observations") {
+  // only an unfiltered list: the species filter needs the species, the confidence filter the shared threshold
+  if (state.view === "observations" && !$("#filter-confidence").value && !$("#filter-species").value.trim()) {
     state.offset = 0;
     firstPage = fetchObservations();
     firstPage.catch(() => {}); // said by render(), when it takes it
