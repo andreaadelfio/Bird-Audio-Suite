@@ -391,8 +391,9 @@ function percentOf(seconds, duration) {
   return `${(Math.min(Math.max(seconds / duration, 0), 1) * 100).toFixed(3)}%`;
 }
 
+// free JSON in a table anyone may write: only numbers reach the page
 function clipSegments(clip) {
-  return Array.isArray(clip.segments) ? clip.segments : [];
+  return Array.isArray(clip.segments) ? clip.segments.filter(Array.isArray).map((s) => [0, 1, 2].map((i) => Number(s[i]) || 0)) : [];
 }
 
 function isTrimmed(clip) {
